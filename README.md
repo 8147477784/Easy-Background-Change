@@ -1,1 +1,1 @@
-# Easy-Backround-Change
+# Easy-Background-Change
