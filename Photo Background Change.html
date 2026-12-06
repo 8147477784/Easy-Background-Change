@@ -11,16 +11,15 @@ body{background:linear-gradient(to right,#00aaff,#7b5cff); min-height:100vh; pad
 h2{margin-bottom:5px;} p{color:#666; font-size:13px; margin-bottom:12px;}
 .upload{border:2px dashed #00aaff; padding:20px; border-radius:15px; cursor:pointer; margin-bottom:15px; background:#f0f9ff; display:block;}
 .upload input{display:none;}
-#previewBox{position:relative; width:100%; min-height:250px; background:#eee; border-radius:15px; overflow:hidden; display:none; margin-bottom:10px;}
+#previewBox{position:relative; width:100%; min-height:250px; background:white; border-radius:15px; overflow:hidden; display:none; margin-bottom:10px; border:1px solid #ddd;}
 #previewBox img{width:100%; display:block;}
 #passportPreview{display:none; margin:10px auto; border:2px solid #00aaff; border-radius:5px; overflow:hidden; width:132px; height:170px; background:white;}
 #passportPreview img{width:100%; height:100%; object-fit:cover;}
 .colors{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0;}
-.colors div{width:40px; height:40px; border-radius:50%; cursor:pointer; border:3px solid #eee;}
+.colors div{width:40px; height:40px; border-radius:50%; cursor:pointer; border:3px solid #ddd;}
 .colors div.selected{border-color:#00aaff; transform:scale(1.1);}
 button{width:100%; padding:13px; background:#00aaff; color:white; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; margin-top:10px;}
 button.green{background:#25D366;} button.orange{background:#ff6b00;} button.grey{background:#666;}
-button.active{outline:3px solid #00aaff; outline-offset:2px;}
 #loading{display:none; color:#00aaff; font-weight:bold; margin:10px 0;}
 .flex{display:flex; gap:8px;} .flex button{font-size:13px; padding:10px;}
 .enhance-box{background:#fff7e6; border:1px solid #ffcc00; padding:10px; border-radius:10px; margin:10px 0; text-align:left; font-size:13px;}
@@ -37,7 +36,7 @@ button.active{outline:3px solid #00aaff; outline-offset:2px;}
     <input type="file" id="fileInput" accept="image/*">
   </label>
 
-  <div id="loading">⏳ Photo taiyaar ho raha hai... 10 sec ruko...</div>
+  <div id="loading">⏳ Photo taiyaar ho raha hai... 10-15 sec ruko... Pehli baar thoda time lagega.</div>
 
   <div id="previewBox"><img id="resultImg"></div>
 
@@ -45,13 +44,16 @@ button.active{outline:3px solid #00aaff; outline-offset:2px;}
   <p id="passportText" style="display:none; color:green; font-weight:bold;">✅ Passport Size Ready - 35mm x 45mm</p>
 
   <div id="controls" style="display:none;">
-    <b>Naya Background:</b>
+    <b>Naya Background Chuno:</b>
     <div class="colors">
-      <div style="background:white;" onclick="changeBg('white',this)" class="selected"></div>
-      <div style="background:#00aaff;" onclick="changeBg('#00aaff',this)"></div>
-      <div style="background:#ff0000;" onclick="changeBg('red',this)"></div>
-      <div style="background:#e8f5e9;" onclick="changeBg('#e8f5e9',this)"></div>
+      <div style="background:#ffffff;" data-color="#ffffff" onclick="changeBg('#ffffff',this)" class="selected"></div>
+      <div style="background:#00aaff;" data-color="#00aaff" onclick="changeBg('#00aaff',this)"></div>
+      <div style="background:#ff0000;" data-color="#ff0000" onclick="changeBg('#ff0000',this)"></div>
+      <div style="background:#e8f5e9;" data-color="#e8f5e9" onclick="changeBg('#e8f5e9',this)"></div>
+      <div style="background:#ffff00;" data-color="#ffff00" onclick="changeBg('#ffff00',this)"></div>
+      <div style="background:#0000ff;" data-color="#0000ff" onclick="changeBg('#0000ff',this)"></div>
     </div>
+    <p style="font-size:12px; color:#00aaff;">👆 Upar kisi bhi color pe click karo, turant badlega</p>
 
     <div class="enhance-box">
       <b>✨ Enhance - Face Change Nahi Hoga</b><br>
@@ -72,65 +74,48 @@ button.active{outline:3px solid #00aaff; outline-offset:2px;}
   <button onclick="location.reload()" class="grey">🔄 Nayi Photo</button>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/dist/index.umd.js"></script>
-<script>
+<script type="module">
+import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/dist/index.mjs";
+
 let removedImgUrl = null;
-let originalImgUrl = null;
 let isPassport = false;
-let currentBg = 'white';
+let currentBg = '#ffffff';
 
-document.getElementById('fileInput').addEventListener('change', async function(e){
-  let file = e.target.files[0];
-  if(!file) return;
-  originalImgUrl = URL.createObjectURL(file);
-  document.getElementById('loading').style.display='block';
-  document.getElementById('previewBox').style.display='block';
-  try{
-    let blob = await ImglyBackgroundRemoval.removeBackground(file);
-    removedImgUrl = URL.createObjectURL(blob);
-    updatePreview();
-    document.getElementById('controls').style.display='block';
-    document.getElementById('loading').style.display='none';
-  }catch(err){
-    alert('Net slow hai, dobara try karo!');
-    document.getElementById('loading').style.display='none';
-  }
-});
-
-function changeBg(color, el){
+window.changeBg = function(color, el){
   document.querySelectorAll('.colors div').forEach(d=>d.classList.remove('selected'));
   if(el) el.classList.add('selected');
   currentBg = color;
   updatePreview();
+  console.log("Bg Changed to:", color);
 }
 
-function getFilter(){
+window.updatePreview = function(){
+  if(!removedImgUrl) return;
   let enhance = document.getElementById('enhanceCheck').checked;
   let bright = document.getElementById('brightRange').value;
-  if(!enhance) return 'none';
-  // Sirf light + sharpness, face same rahega
-  return `brightness(${bright}%) contrast(112%) saturate(108%)`;
-}
-
-function updatePreview(){
-  if(!removedImgUrl) return;
-  let filter = getFilter();
-  document.getElementById('resultImg').style.filter = filter;
-  document.getElementById('passportImg').style.filter = filter;
+  let filter = !enhance ? 'none' : `brightness(${bright}%) contrast(112%) saturate(108%)`;
+  let rImg = document.getElementById('resultImg');
+  let pImg = document.getElementById('passportImg');
+  rImg.style.filter = filter;
+  pImg.style.filter = filter;
+  rImg.src = removedImgUrl;
+  pImg.src = removedImgUrl;
   document.getElementById('previewBox').style.background = currentBg;
+  document.getElementById('previewBox').style.backgroundColor = currentBg;
   document.getElementById('passportPreview').style.background = currentBg;
+  document.getElementById('passportPreview').style.backgroundColor = currentBg;
 }
 
-function makePassport(){
+window.makePassport = function(){
   isPassport = true;
   document.getElementById('passportPreview').style.display='block';
   document.getElementById('passportText').style.display='block';
   document.getElementById('passportImg').src = removedImgUrl;
   document.getElementById('previewBox').style.display='none';
   updatePreview();
-  alert('Passport Size ban gaya! Full photo se face auto crop ho gaya.');
+  alert('Passport Size ban gaya! Ab Background color upar se badal ke Download karo.');
 }
-function makeNormal(){
+window.makeNormal = function(){
   isPassport = false;
   document.getElementById('passportPreview').style.display='none';
   document.getElementById('passportText').style.display='none';
@@ -139,7 +124,7 @@ function makeNormal(){
   updatePreview();
 }
 
-async function downloadImg(){
+window.downloadImg = function(){
   if(!removedImgUrl) return;
   let img = new Image();
   img.crossOrigin='anonymous';
@@ -150,20 +135,16 @@ async function downloadImg(){
     let enhance = document.getElementById('enhanceCheck').checked;
     let bright = document.getElementById('brightRange').value;
     if(enhance) ctx.filter = `brightness(${bright}%) contrast(1.12) saturate(1.08)`;
-
     if(isPassport){
       canvas.width=413; canvas.height=531;
       ctx.fillStyle=currentBg; ctx.fillRect(0,0,413,531);
-      // FULL PHOTO LOGIC: Face upar hota hai, isliye upar se 5% se crop shuru karo
-      // Aur center se crop karo taaki face beech me aaye
       let sW=img.width, sH=img.height;
       let targetRatio=413/531;
-      // Full photo me face upar 40% me hota hai, wahan se crop karo
-      let cropH = sH * 0.65; // 65% height lo
+      let cropH = sH * 0.65;
       let cropW = cropH * targetRatio;
       if(cropW > sW){ cropW=sW; cropH=cropW/targetRatio; }
       let sx=(sW-cropW)/2;
-      let sy=sH*0.02; // Upar se thoda sa chhod ke
+      let sy=sH*0.02;
       if(sy+cropH > sH) sy = sH-cropH;
       ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, 413, 531);
     } else {
@@ -177,6 +158,33 @@ async function downloadImg(){
     link.click();
   };
 }
+
+document.getElementById('fileInput').addEventListener('change', async function(e){
+  let file = e.target.files[0];
+  if(!file) return;
+  document.getElementById('loading').style.display='block';
+  document.getElementById('previewBox').style.display='block';
+  try{
+    let config = {
+      progress: (key, current, total) => {
+        if(total>0) document.getElementById('loading').innerText = `⏳ Loading... ${Math.round(current/total*100)}% - Pehli baar thoda time lagega`;
+      }
+    };
+    let blob = await removeBackground(file, config);
+    removedImgUrl = URL.createObjectURL(blob);
+    // FIX: Dono image me src set karo
+    document.getElementById('resultImg').src = removedImgUrl;
+    document.getElementById('passportImg').src = removedImgUrl;
+    updatePreview();
+    document.getElementById('controls').style.display='block';
+    document.getElementById('loading').style.display='none';
+    document.getElementById('loading').innerText = '⏳ Photo taiyaar ho raha hai...';
+  }catch(err){
+    console.log(err);
+    alert('Net slow hai ya Photo bahut badi hai, dobara try karo! Chhoti photo chuno.');
+    document.getElementById('loading').style.display='none';
+  }
+});
 </script>
 </body>
 </html>
